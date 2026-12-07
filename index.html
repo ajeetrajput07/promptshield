@@ -506,10 +506,33 @@
       } else {
         body += `<div class="findings"><span class="finding-chip">No configured patterns matched</span></div>`;
       }
-      if (result.hasPii) {
-        body += `<div class="mask-box"><b>Masked preview</b>${escapeHtml(result.masked)}</div>`;
+     
+if (result.hasPii) {
+  body += `
+    <div class="mask-box">
+      <b>Masked preview</b>
+      <p>${escapeHtml(result.masked)}</p>
+      <button class="btn btn-primary" id="copyMaskedButton" type="button">
+        Copy sanitized prompt
+      </button>
+    </div>`;
+}
+
       }
-      verdict.innerHTML = body;
+     
+const copyButton = document.getElementById("copyMaskedButton");
+
+if (copyButton) {
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(result.masked);
+      copyButton.textContent = "Copied successfully!";
+    } catch (error) {
+      copyButton.textContent = "Copy unavailable";
+    }
+  });
+}
+
       verdict.classList.add("show");
     }
 
