@@ -492,20 +492,68 @@
     }
     function decisionClass(decision) { return decision.toLowerCase(); }
 
-    function renderVerdict(result) {
-      const cls = decisionClass(result.decision);
-      const icon = result.decision === "ALLOW" ? "✓" : result.decision === "BLOCK" ? "⛔" : "⚠";
-      let body = `<div class="verdict-top"><div class="decision ${cls}">${icon} ${result.decision}</div><div class="risk">Prototype risk score: ${result.risk}/100</div></div>`;
-      body += `<p class="verdict-note">${result.threatDetected
-        ? "Potential prompt manipulation pattern detected. Review this prompt before passing it to a model."
-        : result.hasPii
-          ? "Potential personal data found. Review before sharing; masking is shown below."
-          : "No configured threat patterns were detected. This is not a guarantee that the prompt is safe."}</p>`;
-      if (result.findings.length) {
-        body += `<div class="findings">${result.findings.map(f => `<span class="finding-chip ${f.type === "pii" ? "pii" : ""}">${escapeHtml(f.category)} · ${escapeHtml(f.label)}</span>`).join("")}</div>`;
-      } else {
-        body += `<div class="findings"><span class="finding-chip">No configured patterns matched</span></div>`;
+   
+function renderVerdict(result) {
+  const cls = decisionClass(result.decision);
+  const icon = result.decision === "ALLOW" ? "✓" :
+    result.decision === "BLOCK" ? "⛔" : "⚠";
+
+  let body = `<div class="verdict-top">
+    <div class="decision ${cls}">${icon} ${result.decision}</div>
+    <div class="risk">Prototype risk score: ${result.risk}/100</div>
+  </div>`;
+
+  body += `<p class="verdict-note">${
+    result.threatDetected
+      ? "Potential prompt manipulation pattern detected. Review this prompt before passing it to a model."
+      : result.hasPii
+        ? "Potential personal data found. Review before sharing; masking is shown below."
+        : "No configured threat patterns were detected. This is not a guarantee that the prompt is safe."
+  }</p>`;
+
+  if (result.findings.length) {
+    body += `<div class="findings">
+      ${result.findings.map(f =>
+        `<span class="finding-chip ${f.type === "pii" ? "pii" : ""}">
+          ${escapeHtml(f.category)} · ${escapeHtml(f.label)}
+        </span>`
+      ).join("")}
+    </div>`;
+  } else {
+    body += `<div class="findings">
+      <span class="finding-chip">No configured patterns matched</span>
+    </div>`;
+  }
+
+  if (result.hasPii) {
+    body += `
+      <div class="mask-box">
+        <b>Masked preview</b>
+        <p>${escapeHtml(result.masked)}</p>
+        <button class="btn btn-primary" id="copyMaskedButton" type="button">
+          Copy sanitized prompt
+        </button>
+      </div>`;
+  }
+
+  verdict.innerHTML = body;
+  verdict.classList.add("show");
+
+  const copyButton = document.getElementById("copyMaskedButton");
+
+  if (copyButton) {
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(result.masked);
+        copyButton.textContent = "Copied successfully!";
+      } catch (error) {
+        copyButton.textContent = "Copy failed";
+        console.error("Clipboard error:", error);
       }
+    });
+  }
+}
+
      
 if (result.hasPii) {
   body += `
